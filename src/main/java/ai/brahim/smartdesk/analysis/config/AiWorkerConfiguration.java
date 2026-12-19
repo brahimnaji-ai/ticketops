@@ -30,21 +30,32 @@ public class AiWorkerConfiguration {
                 .apiKey(apiKey)
                 .httpOptions(HttpOptions.builder().timeout(requestTimeoutMs).build())
                 .build();
-        GoogleGenAiChatModel.ChatModel selectedModel;
-        try {
-            String modelName = model.toUpperCase(Locale.ROOT).replaceFirst("^GEMINI[-_]", "")
-                    .replaceAll("[^A-Z0-9]+", "_").replace("FLASH_LITE", "FLASH_LIGHT");
-            String enumName = "GEMINI_" + modelName;
-            selectedModel = GoogleGenAiChatModel.ChatModel.valueOf(enumName);
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("Unsupported configured Gemini model: " + model, exception);
-        }
+        GoogleGenAiChatModel.ChatModel selectedModel = resolveModel(model);
         GoogleGenAiChatOptions options = GoogleGenAiChatOptions.builder()
                 .model(selectedModel)
                 .temperature(0.2)
                 .responseMimeType("application/json")
                 .build();
         return GoogleGenAiChatModel.builder().genAiClient(client).options(options).build();
+    }
+
+    static GoogleGenAiChatModel.ChatModel resolveModel(String model) {
+        String enumName = "GEMINI_" + model.toUpperCase(Locale.ROOT).replaceFirst("^GEMINI[-_]", "")
+                .replaceAll("[^A-Z0-9]+", "_");
+        try {
+            return GoogleGenAiChatModel.ChatModel.valueOf(enumName);
+        } catch (IllegalArgumentException exception) {
+            // Older Spring AI model constants use FLASH_LIGHT.
+            if (enumName.endsWith("_FLASH_LITE")) {
+                try {
+                    return GoogleGenAiChatModel.ChatModel.valueOf(
+                            enumName.replace("_FLASH_LITE", "_FLASH_LIGHT"));
+                } catch (IllegalArgumentException ignored) {
+                    // Report the original configured model below.
+                }
+            }
+            throw new IllegalArgumentException("Unsupported configured Gemini model: " + model, exception);
+        }
     }
 
     @Bean

@@ -2,6 +2,7 @@ package ai.brahim.smartdesk.category.repository;
 
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 
 import java.sql.CallableStatement;
@@ -12,6 +13,19 @@ public class JdbcCategoryManagementRepository {
 
     public JdbcCategoryManagementRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public long createCategory(String code, String name) {
+        var keys = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            var statement = connection.prepareStatement("""
+                    INSERT INTO SMARTDESK_OWNER.CATEGORIES (CODE, NAME) VALUES (?, ?)
+                    """, new String[] {"CATEGORY_ID"});
+            statement.setString(1, code);
+            statement.setString(2, name);
+            return statement;
+        }, keys);
+        return java.util.Objects.requireNonNull(keys.getKey()).longValue();
     }
 
     public void deactivateCategory(Long actorId, Long categoryId) {

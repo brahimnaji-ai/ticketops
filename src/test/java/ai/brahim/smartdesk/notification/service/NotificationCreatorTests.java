@@ -33,7 +33,7 @@ class NotificationCreatorTests {
         creator.createFor(event(TicketNotificationEvent.Type.TICKET_CREATED, 7L, null, null, 7L));
 
         ArgumentCaptor<Iterable<NotificationEntity>> saved = ArgumentCaptor.forClass(Iterable.class);
-        verify(notifications).saveAll(saved.capture());
+        verify(notifications).insertNotifications(saved.capture());
         List<NotificationEntity> rows = asList(saved.getValue());
         assertEquals(List.of(1L, 2L), rows.stream().map(NotificationEntity::getRecipientUserId).toList());
         assertEquals("stable-event-id", rows.getFirst().getEventId());
@@ -47,7 +47,7 @@ class NotificationCreatorTests {
         creator.createFor(event(TicketNotificationEvent.Type.TICKET_REASSIGNED, null, 30L, 20L, 1L));
 
         ArgumentCaptor<Iterable<NotificationEntity>> saved = ArgumentCaptor.forClass(Iterable.class);
-        org.mockito.Mockito.verify(notifications, org.mockito.Mockito.times(2)).saveAll(saved.capture());
+        org.mockito.Mockito.verify(notifications, org.mockito.Mockito.times(2)).insertNotifications(saved.capture());
         List<Iterable<NotificationEntity>> batches = saved.getAllValues();
         assertEquals(List.of(20L), asList(batches.get(0)).stream().map(NotificationEntity::getRecipientUserId).toList());
         assertEquals(List.of(30L, 20L), asList(batches.get(1)).stream().map(NotificationEntity::getRecipientUserId).toList());
@@ -60,7 +60,7 @@ class NotificationCreatorTests {
         creator.createFor(event(TicketNotificationEvent.Type.COMMENT_ADDED, 10L, 20L, null, 10L));
 
         ArgumentCaptor<Iterable<NotificationEntity>> saved = ArgumentCaptor.forClass(Iterable.class);
-        verify(notifications).saveAll(saved.capture());
+        verify(notifications).insertNotifications(saved.capture());
         assertEquals(List.of(20L), asList(saved.getValue()).stream()
                 .map(NotificationEntity::getRecipientUserId).toList());
         verify(notifications).existsByEventIdAndRecipientUserId("stable-event-id", 20L);
@@ -71,7 +71,7 @@ class NotificationCreatorTests {
         CommentAddedNotificationCreator creator = new CommentAddedNotificationCreator(notifications);
         creator.createFor(event(TicketNotificationEvent.Type.COMMENT_ADDED, 10L, null, null, 10L));
 
-        verify(notifications, never()).saveAll(org.mockito.ArgumentMatchers.anyIterable());
+        verify(notifications, never()).insertNotifications(org.mockito.ArgumentMatchers.anyIterable());
     }
 
     @Test
@@ -82,7 +82,7 @@ class NotificationCreatorTests {
         technicianCreator.createFor(event(TicketNotificationEvent.Type.TICKET_REJECTED, 10L, 20L, null, 10L));
 
         ArgumentCaptor<Iterable<NotificationEntity>> saved = ArgumentCaptor.forClass(Iterable.class);
-        org.mockito.Mockito.verify(notifications, org.mockito.Mockito.times(2)).saveAll(saved.capture());
+        org.mockito.Mockito.verify(notifications, org.mockito.Mockito.times(2)).insertNotifications(saved.capture());
         assertEquals(List.of(10L), asList(saved.getAllValues().get(0)).stream()
                 .map(NotificationEntity::getRecipientUserId).toList());
         assertEquals(List.of(20L), asList(saved.getAllValues().get(1)).stream()

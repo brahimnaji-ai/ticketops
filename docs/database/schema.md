@@ -5,9 +5,9 @@
 
 ## 1. Database Technology
 
-- Oracle AI Database 26ai Free.
+- Oracle Database 21c XE for local development, per ADR-008. The frozen D-031 target remains 26ai Free.
 - CDB/PDB architecture.
-- PDB service: `FREEPDB1`.
+- PDB service: `XEPDB1`.
 - Listener port: `1521`.
 - Tablespace: `SMARTDESK_DATA`.
 - Docker deployment with persistent storage.

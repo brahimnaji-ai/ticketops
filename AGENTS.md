@@ -4,7 +4,7 @@
 
 SmartDesk is an academic IT incident management system combining a Java backend for UML2, GoF Design Patterns, Oracle administration, PL/SQL and AI integration with the approved web frontend recorded in ADR-007.
 
-The original backend requirements remain frozen according to decisions D-001 through D-034. The only approved scope extension is D-035 in `docs/architecture/adr-007-approved-web-frontend.md`.
+The original backend requirements remain frozen according to decisions D-001 through D-034. D-035 records the frontend extension. ADR-008 records the approved local Oracle 21c XE deviation from D-031, pending runtime validation.
 
 ## 2. Source of Truth
 
@@ -33,7 +33,7 @@ If requirements conflict or essential design decisions remain unresolved, report
 - Spring Data JPA
 - Spring JDBC
 - Spring AI with Gemini
-- Oracle AI Database 26ai Free
+- Oracle Database 21c XE for local development (ADR-008)
 - Flyway
 - Docker Compose
 - JUnit and Mockito

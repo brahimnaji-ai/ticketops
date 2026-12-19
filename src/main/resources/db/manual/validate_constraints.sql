@@ -1,7 +1,7 @@
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 SET SERVEROUTPUT ON
 
--- Connect as SMARTDESK_OWNER to FREEPDB1. All successful test data is rolled back.
+-- Connect as SMARTDESK_OWNER to XEPDB1. All successful test data is rolled back.
 SAVEPOINT smartdesk_constraint_validation;
 
 DECLARE

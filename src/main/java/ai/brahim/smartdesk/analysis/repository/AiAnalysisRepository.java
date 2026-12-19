@@ -9,6 +9,13 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface AiAnalysisRepository extends JpaRepository<AiAnalysisEntity, Long> {
+    @Modifying
+    @Query(value = "INSERT INTO SMARTDESK_OWNER.AI_ANALYSES (TICKET_ID, STATUS) VALUES (:ticketId, 'WAITING')",
+            nativeQuery = true)
+    void insertWaiting(@Param("ticketId") long ticketId);
+
+    Optional<AiAnalysisEntity> findByTicketId(long ticketId);
+
     Optional<AiAnalysisEntity> findByProcessingToken(String processingToken);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)

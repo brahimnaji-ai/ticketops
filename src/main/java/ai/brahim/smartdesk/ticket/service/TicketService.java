@@ -1,6 +1,5 @@
 package ai.brahim.smartdesk.ticket.service;
 
-import ai.brahim.smartdesk.analysis.domain.AiAnalysisEntity;
 import ai.brahim.smartdesk.analysis.repository.AiAnalysisRepository;
 import ai.brahim.smartdesk.notification.domain.TicketNotificationEvent;
 import ai.brahim.smartdesk.notification.service.TicketEventPublisher;
@@ -72,9 +71,11 @@ public class TicketService {
             throw forbidden();
         }
 
-        TicketEntity ticket = ticketRepository.saveAndFlush(
-                TicketEntity.create(actor.userId(), title.trim(), description.trim()));
-        analysisRepository.saveAndFlush(AiAnalysisEntity.pendingForTicket(ticket.getTicketId()));
+        // Oracle column grants exclude the identity column emitted by Hibernate inserts.
+        long ticketId = jdbcTicketManagementRepository.create(actor.userId(), title.trim(), description.trim());
+        TicketEntity ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new IllegalStateException("Created ticket could not be read"));
+        analysisRepository.insertWaiting(ticketId);
         publishNotification(ticket, newAuditContextId(), TicketNotificationEvent.Type.TICKET_CREATED,
                 actor.userId(), null, null);
         entityManager.refresh(ticket);

@@ -62,22 +62,18 @@ class TicketServiceTests {
     @Test
     void employeeTicketAndPendingAnalysisArePersistedInOneServiceTransaction() {
         when(users.existsByUserIdAndRoleAndActive(7L, "EMPLOYEE", "Y")).thenReturn(true);
-        when(tickets.saveAndFlush(any(TicketEntity.class))).thenAnswer(invocation -> {
-            TicketEntity ticket = invocation.getArgument(0);
-            ReflectionTestUtils.setField(ticket, "ticketId", 41L);
-            ReflectionTestUtils.setField(ticket, "status", "OPEN");
-            ReflectionTestUtils.setField(ticket, "createdAt", OffsetDateTime.now());
-            return ticket;
-        });
+        when(jdbc.create(7L, "Printer issue", "Paper is jammed")).thenReturn(41L);
+        when(tickets.findById(41L)).thenReturn(Optional.of(ticket(41L, 7L, null, "OPEN", null, null)));
 
         TicketService.TicketView view = service.create(employee(7), " Printer issue ", " Paper is jammed ");
 
         assertEquals(41L, view.ticketId());
         assertEquals(7L, view.ownerUserId());
         assertEquals("OPEN", view.status().name());
-        var order = inOrder(tickets, analyses, entityManager);
-        order.verify(tickets).saveAndFlush(any(TicketEntity.class));
-        order.verify(analyses).saveAndFlush(any(AiAnalysisEntity.class));
+        var order = inOrder(jdbc, tickets, analyses, entityManager);
+        order.verify(jdbc).create(7L, "Printer issue", "Paper is jammed");
+        order.verify(tickets).findById(41L);
+        order.verify(analyses).insertWaiting(41L);
         order.verify(entityManager).refresh(any(TicketEntity.class));
         org.mockito.ArgumentCaptor<TicketNotificationEvent> event =
                 org.mockito.ArgumentCaptor.forClass(TicketNotificationEvent.class);

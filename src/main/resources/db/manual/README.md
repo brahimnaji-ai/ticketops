@@ -1,4 +1,4 @@
-# Oracle 26ai manual validation
+# Oracle 21c XE manual validation
 
 Run the DBA privilege reconciliation as SYSDBA once for both fresh and already-provisioned PDBs:
 
@@ -14,7 +14,7 @@ Run the migrations by starting the application with valid local `.env` values. F
 docker compose up --wait
 ```
 
-Then connect to `FREEPDB1` with SQL*Plus as `SMARTDESK_OWNER` and run `validate_owner_schema.sql`, `validate_constraints.sql`, and `validate_issue3_packages.sql`. Those scripts roll back their fixture rows. Run `validate_issue4_scheduler_and_reports.sql` only on a disposable database: its call to `PKG_SCHEDULER_MAINTENANCE.RUN_DAILY` commits the session transaction, so its fixtures persist. Connect separately as `SMARTDESK_APP` and run `validate_app_privileges.sql` to verify schema-qualified access, report view grants and denied history/protected writes.
+Then connect to `XEPDB1` with SQL*Plus as `SMARTDESK_OWNER` and run `validate_owner_schema.sql`, `validate_constraints.sql`, and `validate_issue3_packages.sql`. Those scripts roll back their fixture rows. Run `validate_issue4_scheduler_and_reports.sql` only on a disposable database: its call to `PKG_SCHEDULER_MAINTENANCE.RUN_DAILY` commits the session transaction, so its fixtures persist. Connect separately as `SMARTDESK_APP` and run `validate_app_privileges.sql` to verify schema-qualified access, report view grants and denied history/protected writes.
 
 The SQL scripts cover the seven-table count, keys/indexes/seeds, schema-qualified reads, denied DDL/protected writes, ticket constraints and AI compare-and-set behavior, Issue #3 account creation/ticket lifecycle/history, Issue #4 automatic closure, paired notifications, deadline restart, workload and report views, Issue #6 account/category packages, and Issue #8 classification and locked comment writes. Run `validate_issue6_admin.sql` with disposable fixture IDs after V5; run `validate_issue8_ticket_workflow.sql` after V6; run `validate_app_privileges.sql` after V6 to verify package grants and direct comment-write denial.
 
@@ -39,7 +39,7 @@ Use two SQL*Plus sessions as `SMARTDESK_OWNER` after creating a disposable OPEN 
 4. **Session B:** it must re-read the locked row and fail with `ORA-20001 INVALID_TRANSITION`; the ticket must still have exactly one assignment history row.
 5. Repeat while Session A holds the ticket row with `SELECT ... FOR UPDATE` and does not release it. Session B must fail after the bounded wait with `ORA-20013 RESOURCE_BUSY`. Roll back both sessions.
 
-Record the Oracle banner, elapsed wait, returned error and final ticket/history rows. These checks require a live Oracle 26ai instance; no Oracle result is implied by running Maven.
+Record the Oracle banner, elapsed wait, returned error and final ticket/history rows. These checks require a live Oracle 21c XE instance; no Oracle result is implied by running Maven.
 
 Also confirm the Oracle release using the DBA session (`SELECT banner FROM v$version;`) and verify that `SMARTDESK_APP` cannot modify protected columns. Start the API and confirm startup completes with Hibernate `ddl-auto: validate`. Re-run Compose once to confirm Flyway reports no pending migration. Record the exact Oracle banner and results before treating Oracle compatibility as verified.
 

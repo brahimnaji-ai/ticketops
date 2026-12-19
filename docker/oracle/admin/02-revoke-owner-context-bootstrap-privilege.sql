@@ -1,8 +1,8 @@
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 
--- Run as SYSDBA in FREEPDB1 after Flyway V3 has created SMARTDESK_AUDIT_CTX.
+-- Run as SYSDBA in XEPDB1 after Flyway V3 has created SMARTDESK_AUDIT_CTX.
 -- The owner no longer needs this bootstrap privilege for ordinary runtime use.
-ALTER SESSION SET CONTAINER = FREEPDB1;
+ALTER SESSION SET CONTAINER = XEPDB1;
 
 REVOKE CREATE ANY CONTEXT FROM SMARTDESK_OWNER;
 

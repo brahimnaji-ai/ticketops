@@ -2,7 +2,15 @@
 
 ## Runtime configuration
 
-The API continues to create each ticket and its `PENDING` analysis atomically. AI processing is disabled by default so a missing Gemini credential never prevents the REST API from starting or handling tickets.
+The API creates each ticket and its `WAITING` analysis atomically. The assigned
+technician selects **Generate recommendation** to queue the analysis. See
+[ADR-009](../architecture/adr-009-technician-requested-ai.md). AI processing is
+disabled by default so a missing Gemini credential never prevents normal ticket handling.
+
+The technician screen uses `POST /api/tickets/{id}/recommendation` to request
+processing and `GET /api/tickets/{id}/recommendation` to read status and the
+validated result. Both require the assigned technician's authenticated session.
+The POST also requires CSRF protection. The UI polls while processing.
 
 Configure these environment variables to enable processing:
 
@@ -10,7 +18,7 @@ Configure these environment variables to enable processing:
 |---|---:|---|
 | `SMARTDESK_AI_ENABLED` | `false` | Enables the scheduled analysis worker. |
 | `SMARTDESK_GEMINI_API_KEY` | empty | Gemini Developer API key. Keep it outside source control. |
-| `SMARTDESK_GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model identifier. |
+| `SMARTDESK_GEMINI_MODEL` | `gemini-3.1-flash-lite` | Gemini model identifier. |
 | `SMARTDESK_AI_REQUEST_TIMEOUT_MS` | `60000` | Provider request timeout. |
 | `SMARTDESK_AI_PROCESSING_LEASE_SECONDS` | `90` | Claim expiry; must exceed the request timeout. |
 | `SMARTDESK_AI_POLL_DELAY_MS` | `5000` | Queue poll and expired-claim recovery interval. |
@@ -31,4 +39,4 @@ The worker atomically claims one oldest pending analysis, increments its persist
 ## Validation
 
 - Run `./mvnw clean verify` (Windows: `.\mvnw.cmd clean verify`). All CI provider calls are mocked.
-- For the manual smoke test, start Oracle and the backend with the environment variables above, create one ticket through the authenticated ticket API, and confirm its analysis reaches `COMPLETED` with JSON recommendations. Confirm the ticket's official category and priority remain unchanged. Then remove the key and verify ordinary ticket creation and management continue to work.
+- For the manual smoke test, start Oracle and the backend with the environment variables above, create one ticket, sign in as its assigned technician after assignment, select **Generate recommendation**, and confirm its analysis reaches `COMPLETED` with JSON recommendations. Confirm the ticket's official category and priority remain unchanged. Then remove the key and verify ordinary ticket creation and management continue to work.

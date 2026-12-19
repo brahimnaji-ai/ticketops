@@ -30,6 +30,6 @@ public abstract class NotificationCreator {
                         .existsByEventIdAndRecipientUserId(event.eventId(), recipientId))
                 .map(recipientId -> createNotification(event, recipientId))
                 .toList();
-        if (!notifications.isEmpty()) notificationRepository.saveAll(notifications);
+        if (!notifications.isEmpty()) notificationRepository.insertNotifications(notifications);
     }
 }

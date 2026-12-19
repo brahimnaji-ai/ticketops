@@ -1,0 +1,5 @@
+# Optional local diagnostics. Hibernate logs SQL templates without bound values.
+services:
+  smartdesk-api:
+    environment:
+      SPRING_APPLICATION_JSON: '{"logging":{"level":{"org.hibernate.SQL":"DEBUG","org.hibernate.orm.jdbc.bind":"OFF","org.hibernate.orm.jdbc.extract":"OFF"}}}'

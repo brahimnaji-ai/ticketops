@@ -3,6 +3,7 @@ package ai.brahim.smartdesk.ticket.repository;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 
 import java.sql.CallableStatement;
 import java.sql.Types;
@@ -14,6 +15,21 @@ public class JdbcTicketManagementRepository {
 
     public JdbcTicketManagementRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public long create(long ownerId, String title, String description) {
+        var keys = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            var statement = connection.prepareStatement("""
+                    INSERT INTO SMARTDESK_OWNER.TICKETS (OWNER_USER_ID, TITLE, DESCRIPTION)
+                    VALUES (?, ?, ?)
+                    """, new String[] {"TICKET_ID"});
+            statement.setLong(1, ownerId);
+            statement.setString(2, title);
+            statement.setCharacterStream(3, new StringReader(description), description.length());
+            return statement;
+        }, keys);
+        return java.util.Objects.requireNonNull(keys.getKey()).longValue();
     }
 
     public void classify(long ticketId, long actorId, long categoryId, String priority, String auditContextId) {

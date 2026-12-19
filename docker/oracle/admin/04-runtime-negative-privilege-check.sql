@@ -1,7 +1,7 @@
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 SET SERVEROUTPUT ON
 
--- Connect as SMARTDESK_APP to FREEPDB1. This is an intentional negative test:
+-- Connect as SMARTDESK_APP to XEPDB1. This is an intentional negative test:
 -- reading through the granted role must work; DDL and protected writes must fail.
 DECLARE
     v_user VARCHAR2(128) := SYS_CONTEXT('USERENV', 'SESSION_USER');

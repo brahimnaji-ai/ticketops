@@ -29,7 +29,7 @@ call npm --prefix frontend run build || goto failed
 echo [3/4] Packaging Spring Boot...
 call mvnw.cmd clean package -DskipTests || goto failed
 echo [4/4] Starting Oracle and SmartDesk...
-docker compose up --build --wait --wait-timeout 900 || goto failed
+docker compose up --build --wait --wait-timeout 900 || goto startup_failed
 
 echo SmartDesk is ready.
 docker compose port smartdesk-api 8080
@@ -48,6 +48,21 @@ goto failed
 
 :config_failed
 echo Compose configuration is invalid. Check your local .env file.
+goto failed
+
+:startup_failed
+echo.
+echo ===== Container status =====
+docker compose ps -a
+echo.
+echo ===== SmartDesk API startup logs =====
+docker compose logs --no-color --tail 200 smartdesk-api
+echo.
+echo ===== Oracle logs =====
+docker compose logs --no-color --tail 80 oracle-db
+echo.
+echo ===== API health-check results =====
+for /f "delims=" %%C in ('docker compose ps -a -q smartdesk-api') do docker inspect --format "{{json .State.Health}}" %%C
 goto failed
 
 :failed

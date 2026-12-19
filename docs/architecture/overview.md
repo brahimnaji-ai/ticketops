@@ -21,7 +21,7 @@ The system manages internal IT incidents within a single organization.
 | Spring JDBC | Protected PL/SQL operations and reporting |
 | Spring AI | AI integration |
 | Gemini API | Incident analysis |
-| Oracle AI Database 26ai Free | Database and transactional business operations |
+| Oracle Database 21c XE | Local database and transactional business operations (ADR-008) |
 | Flyway | Database migrations |
 | Spring Boot Actuator | Health checks and metrics |
 | OpenAPI / Swagger UI | API documentation and demonstration |

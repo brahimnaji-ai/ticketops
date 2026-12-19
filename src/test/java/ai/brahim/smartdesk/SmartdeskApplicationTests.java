@@ -35,7 +35,7 @@ class SmartdeskApplicationTests {
     @Test
     void datasourceUsesOraclePdbAndEnvironmentSuppliedCredentials() {
         assertEquals(
-                "${SMARTDESK_DATABASE_URL:jdbc:oracle:thin:@//localhost:1521/FREEPDB1}",
+                "${SMARTDESK_DATABASE_URL:jdbc:oracle:thin:@//localhost:1521/XEPDB1}",
                 applicationProperties.getProperty("spring.datasource.url"));
         assertEquals("${SMARTDESK_APP_PASSWORD}",
                 applicationProperties.getProperty("spring.datasource.password"));

@@ -1,7 +1,7 @@
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 SET SERVEROUTPUT ON
 
--- Connect to FREEPDB1 as SMARTDESK_APP before running this script.
+-- Connect to XEPDB1 as SMARTDESK_APP before running this script.
 DECLARE
     v_count PLS_INTEGER;
 BEGIN

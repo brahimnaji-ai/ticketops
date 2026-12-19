@@ -6,6 +6,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "USERS", schema = "SMARTDESK_OWNER")
@@ -25,9 +27,11 @@ public class UserEntity {
     private String role;
 
     @Column(name = "IS_ACTIVE", nullable = false, length = 1, insertable = false, updatable = false)
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String active;
 
     @Column(name = "MUST_CHANGE_PASSWORD", nullable = false, length = 1, insertable = false)
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String mustChangePassword;
 
     @Column(name = "SPECIALIZATION_CATEGORY_ID", precision = 19, insertable = false, updatable = false)

@@ -6,7 +6,7 @@ All endpoints require an authenticated server-side session and a CSRF token for 
 
 | Method | Path | Role | Purpose |
 |---|---|---|---|
-| `POST` | `/api/tickets` | Employee | Create an OPEN ticket and its PENDING AI analysis atomically |
+| `POST` | `/api/tickets` | Employee | Create an OPEN ticket and its WAITING AI analysis atomically |
 | `GET` | `/api/tickets` | All roles | Search/filter visible tickets; employees see owned tickets, technicians see assigned tickets, admins see all |
 | `GET` | `/api/tickets/{id}` | All roles | Read a visible ticket |
 | `GET` | `/api/tickets/{id}/history` | All roles | Read immutable Oracle audit history for a visible ticket |
@@ -24,7 +24,7 @@ All endpoints require an authenticated server-side session and a CSRF token for 
 
 Classification is restricted to OPEN tickets. Assignment accepts category and priority as required inputs and Oracle validates category activity, technician specialization, status, and actor. Java State Pattern checks provide early feedback; Oracle remains authoritative.
 
-Comment creation calls `PKG_TICKET_COMMENT_MANAGEMENT.ADD_COMMENT`, which locks and rereads the participant and ticket before insertion. APP cannot insert comments directly. Ticket creation writes the ticket and PENDING analysis in the same Spring transaction. Database-generated IDs and timestamps are refreshed before the creation response is returned.
+Comment creation calls `PKG_TICKET_COMMENT_MANAGEMENT.ADD_COMMENT`, which locks and rereads the participant and ticket before insertion. APP cannot insert comments directly. Ticket creation writes the ticket and WAITING analysis in the same Spring transaction. Explicit insert column lists preserve Oracle's column-level grants for generated identities. The database generates IDs and timestamps. The creation response reads the stored ticket.
 
 Errors use the standard `{ "code", "message", "timestamp" }` response. Invalid input returns 400; unauthorized access returns 403 (invisible ticket resources return 404); invalid lifecycle transitions return 409.
 

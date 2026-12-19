@@ -1,7 +1,7 @@
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 SET SERVEROUTPUT ON
 
--- Run only as SMARTDESK_OWNER on a disposable FREEPDB1 dataset.
+-- Run only as SMARTDESK_OWNER on a disposable XEPDB1 dataset.
 -- RUN_DAILY commits its entire session transaction by design.
 DECLARE
     v_category NUMBER;

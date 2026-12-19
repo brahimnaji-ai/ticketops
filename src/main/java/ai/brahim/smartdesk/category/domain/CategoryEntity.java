@@ -6,6 +6,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "CATEGORIES", schema = "SMARTDESK_OWNER")
@@ -22,6 +24,7 @@ public class CategoryEntity {
     private String name;
 
     @Column(name = "IS_ACTIVE", nullable = false, length = 1, insertable = false, updatable = false)
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String active;
 
     protected CategoryEntity() { }

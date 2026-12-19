@@ -29,7 +29,8 @@ class CategoryManagementServiceTests {
     @Test
     void normalizesCategoryCodeBeforePersisting() {
         CategoryEntity category = CategoryEntity.create("NETWORK_TOOLS", "Network tools");
-        when(categories.saveAndFlush(any(CategoryEntity.class))).thenReturn(category);
+        when(jdbcCategories.createCategory("NETWORK_TOOLS", "Network tools")).thenReturn(1L);
+        when(categories.findById(1L)).thenReturn(java.util.Optional.of(category));
 
         CategoryManagementService.CategoryView view = service.create(" network_tools ", " Network tools ");
 
@@ -40,7 +41,7 @@ class CategoryManagementServiceTests {
 
     @Test
     void translatesDuplicateCategoryCodeToConflict() {
-        when(categories.saveAndFlush(any(CategoryEntity.class)))
+        when(jdbcCategories.createCategory("NETWORK", "Network"))
                 .thenThrow(new DataIntegrityViolationException("unique code", new SQLException("unique", "23000", 1)));
 
         AdminOperationException exception = assertThrows(AdminOperationException.class,

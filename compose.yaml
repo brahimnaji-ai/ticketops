@@ -6,58 +6,77 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+
     environment:
-      SMARTDESK_DATABASE_URL: jdbc:oracle:thin:@//oracle-db:1521/FREEPDB1
+      SMARTDESK_DATABASE_URL: jdbc:oracle:thin:@//oracle-db:1521/XEPDB1
       SMARTDESK_APP_USERNAME: SMARTDESK_APP
       SMARTDESK_APP_PASSWORD: ${SMARTDESK_APP_PASSWORD:?Set SMARTDESK_APP_PASSWORD in .env}
-      SMARTDESK_FLYWAY_URL: jdbc:oracle:thin:@//oracle-db:1521/FREEPDB1
+      SMARTDESK_FLYWAY_URL: jdbc:oracle:thin:@//oracle-db:1521/XEPDB1
       SMARTDESK_FLYWAY_PASSWORD: ${SMARTDESK_OWNER_PASSWORD:?Set SMARTDESK_OWNER_PASSWORD in .env}
       SMARTDESK_AI_ENABLED: ${SMARTDESK_AI_ENABLED:-false}
       SMARTDESK_GEMINI_API_KEY: ${SMARTDESK_GEMINI_API_KEY:-}
-      SMARTDESK_GEMINI_MODEL: ${SMARTDESK_GEMINI_MODEL:-gemini-2.5-flash}
+      SMARTDESK_GEMINI_MODEL: ${SMARTDESK_GEMINI_MODEL:-gemini-3.1-flash-lite}
+
     ports:
       - "127.0.0.1:${SMARTDESK_API_PORT:-8080}:8080"
+
     depends_on:
       oracle-db:
         condition: service_healthy
-    networks:
-      - smartdesk-private
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8080/actuator/health/readiness | grep -q '\"status\":\"UP\"'"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 90s
-    restart: unless-stopped
 
-  oracle-db:
-    image: ${ORACLE_IMAGE:?Set ORACLE_IMAGE to the approved Oracle AI Database 26ai Free tag in .env}
-    environment:
-      ORACLE_PWD: ${ORACLE_SYS_PASSWORD:?Set ORACLE_SYS_PASSWORD in .env}
-      SMARTDESK_OWNER_PASSWORD: ${SMARTDESK_OWNER_PASSWORD:?Set SMARTDESK_OWNER_PASSWORD in .env}
-      SMARTDESK_APP_PASSWORD: ${SMARTDESK_APP_PASSWORD:?Set SMARTDESK_APP_PASSWORD in .env}
-    ports:
-      - "127.0.0.1:${ORACLE_HOST_PORT:-1521}:1521"
-    volumes:
-      - oracle-data:/opt/oracle/oradata
-      - ./docker/oracle/setup:/opt/oracle/scripts/setup:ro
     networks:
       - smartdesk-private
+
     healthcheck:
       test:
         - CMD-SHELL
-        - |
-          sqlplus -s / as sysdba <<'SQL' | grep -q 'SMARTDESK_PDB_READY'
-          WHENEVER SQLERROR EXIT 1
-          SET HEADING OFF FEEDBACK OFF PAGESIZE 0
-          ALTER SESSION SET CONTAINER = FREEPDB1;
-          SELECT 'SMARTDESK_PDB_READY' FROM DUAL;
-          EXIT;
-          SQL
+        - >-
+          wget -q -O - http://127.0.0.1:8080/actuator/health/readiness
+          | grep -q '"status":"UP"'
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+    restart: unless-stopped
+
+  oracle-db:
+    image: ${ORACLE_IMAGE:-gvenzl/oracle-xe:21.3.0-slim-faststart}
+
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_SYS_PASSWORD:?Set ORACLE_SYS_PASSWORD in .env}
+      SMARTDESK_OWNER_PASSWORD: ${SMARTDESK_OWNER_PASSWORD:?Set SMARTDESK_OWNER_PASSWORD in .env}
+      SMARTDESK_APP_PASSWORD: ${SMARTDESK_APP_PASSWORD:?Set SMARTDESK_APP_PASSWORD in .env}
+
+    ports:
+      - "127.0.0.1:${ORACLE_HOST_PORT:-1521}:1521"
+
+    volumes:
+      - oracle-xe-data:/opt/oracle/oradata
+      - ./docker/oracle/setup:/container-entrypoint-initdb.d:ro
+
+    networks:
+      - smartdesk-private
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          printf '%s\n'
+          'WHENEVER SQLERROR EXIT 1'
+          'SET HEADING OFF'
+          'SET FEEDBACK OFF'
+          'SET PAGESIZE 0'
+          'ALTER SESSION SET CONTAINER = XEPDB1;'
+          "SELECT CASE WHEN COUNT(*) = 2 THEN 'SMARTDESK_PDB_READY' ELSE 'NOT_READY' END FROM DBA_USERS WHERE USERNAME IN ('SMARTDESK_OWNER', 'SMARTDESK_APP') AND ACCOUNT_STATUS = 'OPEN';"
+          'EXIT;'
+          | sqlplus -s / as sysdba
+          | grep -q '^[[:space:]]*SMARTDESK_PDB_READY[[:space:]]*$'
       interval: 10s
       timeout: 10s
       retries: 30
       start_period: 3m
+
     restart: unless-stopped
 
 networks:
@@ -65,5 +84,4 @@ networks:
     driver: bridge
 
 volumes:
-  oracle-data:
-
+  oracle-xe-data:

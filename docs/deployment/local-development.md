@@ -4,12 +4,12 @@
 
 - Docker Desktop using Linux containers and Docker Compose v2.
 - Node.js 24 and npm for frontend development and builds.
-- Access to Oracle Container Registry and acceptance of the Oracle Database Free image terms.
+- Access to Docker Hub for the gvenzl Oracle XE image.
 - A local copy of `.env.example` named `.env` with three distinct development passwords.
 
-The selected Oracle image is `container-registry.oracle.com/database/free:23.26.3.0`. Oracle lists this as the full Oracle AI Database 26ai Free image for AMD64 and ARM64. The JDBC dependency is `com.oracle.database.jdbc:ojdbc17:23.26.4.0.0` (Oracle JDBC 26ai release 23.26.4.0); Oracle certifies it with JDK 25 and supports Oracle AI Database 26ai. Spring Boot 4.2.0 supports Java versions through 27, including this project's Java 25 baseline. Its dependency management sets Flyway Core and `flyway-database-oracle` to 12.11.0, and Flyway lists Oracle Database 26ai among its supported versions.
+Local Compose uses `gvenzl/oracle-xe:21.3.0-slim-faststart` and PDB `XEPDB1` under [ADR-008](../architecture/adr-008-oracle-local-development.md). The existing `ojdbc17:23.26.4.0.0` driver is retained. Oracle documents 26ai JDBC interoperability with 21c. Runtime validation remains pending.
 
-- [Oracle Container Registry: Database Free](https://container-registry.oracle.com/ords/ocr/ba/database/free)
+- [gvenzl Oracle XE container documentation](https://github.com/gvenzl/oci-oracle-xe)
 - [Oracle JDBC driver downloads and JDK certification](https://www.oracle.com/database/technologies/appdev/jdbc-downloads.html)
 - [Spring Boot 4.2 system requirements](https://docs.spring.io/spring-boot/system-requirements.html)
 - [Spring Boot 4.2 managed dependency versions](https://docs.spring.io/spring-boot/appendix/dependency-versions/coordinates.html)
@@ -33,7 +33,28 @@ docker compose up --build --wait
 
 The first Oracle startup initializes the database and may take several minutes. The checked-in Oracle setup script creates the `SMARTDESK_DATA` tablespace, the Flyway owner `SMARTDESK_OWNER`, and the restricted runtime account `SMARTDESK_APP`. The script runs only when Oracle initializes a new data volume. Password values come from `.env`; the checked-in example contains placeholders only. V3 needs `CREATE ANY CONTEXT` for Flyway to create the trusted audit namespace. Fresh-volume bootstrap grants it temporarily; for an existing volume, run `docker/oracle/admin/01-configure-smartdesk-privileges.sql` before starting the API. After V3 succeeds, run `docker/oracle/admin/02-revoke-owner-context-bootstrap-privilege.sql` as SYSDBA to remove the bootstrap privilege.
 
-The UI and API are available at http://localhost:8080/. Oracle is published on 127.0.0.1:1521 for local administration, and the API connects over the private Compose network at oracle-db:1521/FREEPDB1. The oracle-data volume retains database files when containers are recreated.
+The UI and API are available at http://localhost:8080/. Oracle is published on 127.0.0.1:1521 for local administration, and the API connects over the private Compose network at oracle-db:1521/XEPDB1. The oracle-xe-data volume retains database files when containers are recreated.
+
+## Create the first administrator
+
+Flyway seeds categories only. Once Oracle is healthy and the application JAR
+has been built, run the following from the repository root in PowerShell.
+
+```powershell
+.\scripts\bootstrap-local-admin.ps1
+```
+
+Enter the administrator email and a temporary password when prompted. Use at
+least 12 characters and at most 72 UTF-8 bytes. The tool hashes the password
+locally using the application's BCrypt library. It connects as the Oracle
+schema owner and creates the account only if no administrator exists.
+The first login requires a password change. Subsequent accounts should be
+created through the administrator UI. The tool leaves the database volume
+and Flyway migrations unchanged.
+
+If the JAR is missing, run `.\mvnw.cmd package -DskipTests` first. If the
+owner password in `.env` was changed after volume initialization, restore
+the value used to initialize the database before running the bootstrap.
 
 ## Readiness and checks
 
@@ -44,11 +65,11 @@ docker compose exec smartdesk-api wget -q -O - http://localhost:8080/actuator/he
 docker compose exec oracle-db sqlplus -s / as sysdba
 ```
 
-The Oracle health check runs SQL*Plus as a local administrative probe and verifies it can switch to `FREEPDB1`. The API readiness check uses Actuator and includes the datasource health indicator. In the SQL*Plus session, verify the PDB and configured tablespace:
+The Oracle health check runs SQL*Plus as a local administrative probe and verifies it can switch to `XEPDB1`. The API readiness check uses Actuator and includes the datasource health indicator. In the SQL*Plus session, verify the PDB and configured tablespace:
 
 ```sql
-ALTER SESSION SET CONTAINER = FREEPDB1;
-SELECT name, open_mode FROM v$pdbs WHERE name = 'FREEPDB1';
+ALTER SESSION SET CONTAINER = XEPDB1;
+SELECT name, open_mode FROM v$pdbs WHERE name = 'XEPDB1';
 SELECT tablespace_name FROM dba_tablespaces WHERE tablespace_name = 'SMARTDESK_DATA';
 EXIT;
 ```
@@ -86,7 +107,11 @@ The GitHub Actions workflow validates pull requests and pushes to `main`. Only t
 ## Manual checks not covered by unit tests
 
 - Start Compose and verify both containers become healthy.
-- Recreate the Oracle container and confirm `oracle-data` preserves the database.
-- Connect with a SQL client to `FREEPDB1` and confirm `SMARTDESK_DATA` and both accounts exist.
+- Recreate the Oracle container and confirm `oracle-xe-data` preserves the database.
+- Connect with a SQL client to `XEPDB1` and confirm `SMARTDESK_DATA` and both accounts exist.
 - Confirm the application connects as `SMARTDESK_APP` and Flyway uses `SMARTDESK_OWNER` once migrations are added.
 
+
+## Switching from 26ai
+
+Set ORACLE_IMAGE=gvenzl/oracle-xe:21.3.0-slim-faststart in your existing .env. Compose uses a new oracle-xe-data volume. The old 26ai volume remains separate. Export and import data through a validated logical migration if needed. Do not attach the old volume to XE.

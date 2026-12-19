@@ -9,6 +9,22 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface NotificationRepository extends JpaRepository<NotificationEntity, Long> {
+    @Modifying
+    @Query(value = """
+            INSERT INTO SMARTDESK_OWNER.NOTIFICATIONS (TICKET_ID, RECIPIENT_USER_ID, EVENT_ID, EVENT_TYPE, MESSAGE)
+            VALUES (:ticketId, :recipientId, :eventId, :eventType, :message)
+            """, nativeQuery = true)
+    void insertNotification(@Param("ticketId") long ticketId, @Param("recipientId") long recipientId,
+                            @Param("eventId") String eventId, @Param("eventType") String eventType,
+                            @Param("message") String message);
+
+    default void insertNotifications(Iterable<NotificationEntity> notifications) {
+        for (NotificationEntity notification : notifications) {
+            insertNotification(notification.getTicketId(), notification.getRecipientUserId(),
+                    notification.getEventId(), notification.getEventType(), notification.getMessage());
+        }
+    }
+
     Page<NotificationEntity> findAllByRecipientUserIdOrderByCreatedAtDescNotificationIdDesc(
             long recipientUserId, Pageable pageable);
 

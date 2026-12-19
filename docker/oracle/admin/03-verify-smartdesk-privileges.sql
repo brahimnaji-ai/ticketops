@@ -4,7 +4,7 @@ SET FEEDBACK ON
 
 -- Run after both bootstrap privileges are no longer required and after Flyway
 -- has completed, as SYSDBA in the CDB. This script is read-only.
-ALTER SESSION SET CONTAINER = FREEPDB1;
+ALTER SESSION SET CONTAINER = XEPDB1;
 
 DECLARE
     v_count PLS_INTEGER;

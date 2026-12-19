@@ -1,7 +1,7 @@
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 SET SERVEROUTPUT ON
 
--- Run as SMARTDESK_OWNER on FREEPDB1 after Flyway V6. All fixtures are rolled back.
+-- Run as SMARTDESK_OWNER on XEPDB1 after Flyway V6. All fixtures are rolled back.
 SAVEPOINT issue8_validation;
 
 DECLARE

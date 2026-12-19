@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { api, dateText, priorities, statuses, type Category, type Comment, type History, type Page, type Session, type Ticket, type User } from './api';
 import { ActionForm, Empty, Field, Notice, Pager, Resource, go, text, useResource } from './ui';
 import { ticketActions } from './ticket-actions';
+import { TechnicianRecommendation } from './recommendation';
 
 export function TicketList({ session }: { session: Session }) {
   const [page, setPage] = useState(0);
@@ -126,6 +127,8 @@ export function TicketDetail({ id, session }: { id: number; session: Session }) 
           await api.write('POST', path + '/resolve', { solution: text(data, 'solution') }); changed();
         }}><Field label="Solution"><textarea name="solution" required /></Field></ActionForm></section>}
       {session.role === 'ADMIN' && <Triage key={revision} ticket={t} changed={changed} />}
+      {session.role === 'TECHNICIAN' && t.assignedTechnicianUserId === session.userId &&
+        <TechnicianRecommendation key={t.ticketId} ticketId={t.ticketId} />}
       <section className="card"><h2>Comments</h2><Resource state={comments}>{items => <>
         {!items.length && <Empty>No comments yet.</Empty>}{items.map(c => <article className="entry" key={c.commentId}>
           <small>User #{c.authorUserId} · {dateText(c.createdAt)}</small><p className="preserve">{c.content}</p></article>)}

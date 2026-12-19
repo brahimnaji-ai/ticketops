@@ -43,8 +43,9 @@ public class CategoryManagementService {
     public CategoryView create(String code, String name) {
         String normalizedCode = normalizeCode(code);
         try {
-            return CategoryView.from(categoryRepository.saveAndFlush(
-                    CategoryEntity.create(normalizedCode, normalizeName(name))));
+            long id = jdbcCategoryManagementRepository.createCategory(normalizedCode, normalizeName(name));
+            return CategoryView.from(categoryRepository.findById(id)
+                    .orElseThrow(() -> new IllegalStateException("Created category could not be read")));
         } catch (DataIntegrityViolationException exception) {
             if (!isUniqueConstraintViolation(exception)) throw exception;
             throw new AdminOperationException("DUPLICATE_CATEGORY_CODE",

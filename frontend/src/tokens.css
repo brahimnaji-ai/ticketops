@@ -1,0 +1,53 @@
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --bg:#f2f4f9;
+  --wash:#e5e7fa;
+  --ink:#171c2b;
+  --muted:#525e72;
+  --line:#dce0eb;
+  --edge:#fff7;
+  --glass:rgb(255 255 255 / 68%);
+  --paper:#fff;
+  --soft:#edf0f6;
+  --accent:#4843bd;
+  --on-accent:white;
+  --tint:#eae9ff;
+  --red:#a32b42;
+  --green:#166749;
+  --amber:#83510e;
+  --blue:#20599a;
+  --shadow:0 8px 32px rgba(31,38,135,.08);
+  --radius:16px;
+  --ease:160ms ease;
+  --small:12px;
+  --body:14px;
+  --title:16px;
+  --heading:24px;
+  --metric:32px;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --bg:#10121b;
+  --wash:#20223c;
+  --ink:#f1f3ff;
+  --muted:#b0b9cf;
+  --line:#373c51;
+  --edge:#ffffff1c;
+  --glass:rgb(31 35 51 / 68%);
+  --paper:#1b1f30;
+  --soft:#2a3044;
+  --accent:#b1afff;
+  --on-accent:#191735;
+  --tint:#343456;
+  --red:#ffa3b3;
+  --green:#80daba;
+  --amber:#ffcc7a;
+  --blue:#9ccaff;
+  --shadow:0 8px 32px #06071224;
+}

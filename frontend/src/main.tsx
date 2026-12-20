@@ -1,24 +1,35 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api, clearSecurity, errorText, type Session } from './api';
+import { api, clearSecurity, type Session } from './api';
 import { ActionForm, Field, Loading, Notice, go, text } from './ui';
 import { TicketList, TicketDetail, CreateTicket } from './tickets';
 import { AdminManagement } from './admin';
 import { Notifications } from './notifications';
+import { WorkspaceShell } from './workspace';
+import './tokens.css';
 import './style.css';
 
 function SignIn({ onLogin }: { onLogin: (session: Session) => void }) {
-  return <section className="card narrow"><h1>Sign in</h1><p>Access your SmartDesk workspace.</p>
+  const [visible, setVisible] = useState(false);
+  return <section className="card narrow auth-card"><div className="eyebrow">Workspace access</div><h1>Sign in</h1><p className="muted">Use your organization account to access SmartDesk.</p>
     <ActionForm label="Sign in" onSubmit={async data => {
       const session = await api.write<Session>('POST', '/auth/login', { email: text(data, 'email'), password: String(data.get('password')) }, true);
       clearSecurity(); onLogin(session); go('/tickets');
     }}>
       <Field label="Email"><input name="email" type="email" autoComplete="username" required maxLength={254} /></Field>
-      <Field label="Password"><input name="password" type="password" autoComplete="current-password" required maxLength={72} /></Field>
+      <div className="login-password">
+        <Field label="Password">
+          <input id="login-password" name="password" type={visible ? 'text' : 'password'}
+            autoComplete="current-password" autoCapitalize="none" spellCheck={false} required maxLength={72} />
+        </Field>
+        <button type="button" aria-controls="login-password" onClick={() => setVisible(value => !value)}>
+          {visible ? 'Hide password' : 'Show password'}
+        </button>
+      </div>
     </ActionForm></section>;
 }
 function ChangePassword({ onChanged }: { onChanged: (session: Session) => void }) {
-  return <section className="card narrow"><h1>Change temporary password</h1><p>Set a new password to access your workspace.</p>
+  return <section className="card narrow auth-card"><div className="eyebrow">Account security</div><h1>Change temporary password</h1><p className="muted">Set a new password to access your workspace.</p>
     <ActionForm label="Change password" onSubmit={async data => {
       const session = await api.write<Session>('POST', '/auth/password', {
         currentPassword: String(data.get('current')), newPassword: String(data.get('new'))
@@ -56,16 +67,9 @@ function App() {
   else if (route === '/tickets/new' && session.role === 'EMPLOYEE') content = <CreateTicket />;
   else if (ticketMatch) content = <TicketDetail key={session.userId + ':' + ticketMatch[1]} id={Number(ticketMatch[1])} session={session} />;
   else if (route === '/notifications') content = <Notifications key={session.userId} />;
-  else if (route === '/admin' && session.role === 'ADMIN') content = <AdminManagement key={session.userId} />;
+  else if (route === '/admin' && session.role === 'ADMIN') content = <AdminManagement key={session.userId} actorId={session.userId} />;
   else if (route === '/tickets' || route === '/login') content = <TicketList key={session.userId} session={session} />;
   else content = <Notice kind="info">Page unavailable. <a href="#/tickets">Return to tickets</a></Notice>;
-  return <><header><div className="header-inner"><a className="brand" href="#/tickets">SmartDesk</a>
-    {session && !session.mustChangePassword && <nav aria-label="Main navigation">
-      <a aria-current={route.startsWith('/tickets') ? 'page' : undefined} href="#/tickets">Tickets</a>
-      <a aria-current={route === '/notifications' ? 'page' : undefined} href="#/notifications">Notifications</a>
-      {session.role === 'ADMIN' && <a aria-current={route === '/admin' ? 'page' : undefined} href="#/admin">Administration</a>}
-    </nav>}
-    {session && <div className="account"><span>{session.email} · {session.role}</span><ActionForm label="Sign out" onSubmit={logout} /></div>}
-    </div></header><main>{content}</main></>;
+  return <WorkspaceShell session={session} route={route} logout={logout}>{content}</WorkspaceShell>;
 }
 createRoot(document.getElementById('root')!).render(<App />);

@@ -12,6 +12,7 @@ All routes require an authenticated `ADMIN` session and a valid CSRF token for s
 | `PATCH /api/admin/users/{userId}` | Change the normalized email. Role is immutable. |
 | `PUT /api/admin/users/{userId}/specialization` | Change technician specialization through `PKG_USER_MANAGEMENT`; rejected if assigned non-closed tickets exist or the category is inactive. |
 | `POST /api/admin/users/{userId}/activate` | Reactivate an account through `PKG_ACCOUNT_ADMIN_MANAGEMENT`. |
+| `DELETE /api/admin/users/{userId}` | Permanently retire another account (204). Oracle records the actor and time, releases the email, and retains historical references. Sessions expire after commit. Self-deletion and non-closed owned or assigned tickets return 409. |
 | `POST /api/admin/users/{userId}/deactivate` | Deactivate an account through `PKG_USER_MANAGEMENT`, then expire sessions after commit. Employee deactivation returns `409 EMPLOYEE_DEACTIVATION_UNRESOLVED`. |
 | `POST /api/admin/users/{userId}/password-reset` | Set a random temporary BCrypt credential, require first-login change, and expire existing sessions. Returns the temporary password once. |
 

@@ -1,7 +1,16 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Button, Modal } from './components';
 import { api, errorText } from './api';
 
 export function Notice({ children, kind = 'error' }: { children: ReactNode; kind?: 'error' | 'success' | 'info' }) {
+  const [visible,show]=useState(true);
+  useEffect(()=>{
+    if(kind!=='success') return;
+    show(true);
+    const timer=setTimeout(()=>show(false),4000);
+    return ()=>clearTimeout(timer);
+  },[children,kind]);
+  if(!visible && kind==='success') return null;
   return <div className={'notice ' + kind} role={kind === 'error' ? 'alert' : 'status'}>{children}</div>;
 }
 export function Loading() { return <p role="status">Loading…</p>; }
@@ -28,23 +37,40 @@ export function ActionForm({ children, onSubmit, label, confirm, danger = false 
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pending,setPending]=useState<FormData|null>(null);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || (confirm && !window.confirm(confirm))) return;
+    if (busy) return;
     const form = event.currentTarget;
     const data = new FormData(form);
+    if(confirm) { setPending(data); return; }
+    await execute(data);
+  }
+  async function execute(data: FormData) {
     setBusy(true); setError('');
     try { await onSubmit(data); } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
   return <form onSubmit={submit} className="action-form">
-    <fieldset disabled={busy}>{children}<button className={danger ? 'danger' : ''} type="submit">{busy ? 'Working…' : label}</button></fieldset>
+    <fieldset disabled={busy}>{children}<Button className={danger ? 'danger' : ''} type="submit">{busy ? 'Working…' : label}</Button></fieldset>
+    {pending && confirm && <Modal action={label} message={confirm} close={ok=>{
+      setPending(null);
+      if(ok) void execute(pending);
+    }}/>}
     {error && <Notice>{error}</Notice>}
   </form>;
 }
 export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="field"><span>{label}</span>{children}</label>;
+  const [issue,setIssue]=useState('');
+  function validate(target: EventTarget) {
+    if(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)
+      setIssue(target.validationMessage);
+  }
+  return <label className="field" onInvalid={e=>validate(e.target)} onInput={e=>{if(issue) validate(e.target);}}>
+    <span>{label}</span>{children}{issue && <small role="alert" className="error">{issue}</small>}
+  </label>;
 }
 export function Pager({ page, total, onChange }: { page: number; total: number; onChange: (page: number) => void }) {
+  if(total < 2 && page === 0) return null;
   return <div className="pager"><button type="button" disabled={page === 0} onClick={() => onChange(page - 1)}>Previous</button>
     <span>Page {page + 1} of {Math.max(1, total)}</span><button type="button" disabled={page + 1 >= total} onClick={() => onChange(page + 1)}>Next</button></div>;
 }

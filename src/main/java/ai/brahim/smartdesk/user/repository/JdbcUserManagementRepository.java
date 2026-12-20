@@ -32,6 +32,10 @@ public class JdbcUserManagementRepository {
         });
     }
 
+    public void deleteUser(Long actorId, Long userId) {
+        execute("{call SMARTDESK_OWNER.DELETE_ACCOUNT(?, ?)}", actorId, userId);
+    }
+
     public void deactivateUser(Long actorId, Long userId) {
         execute("{call SMARTDESK_OWNER.PKG_USER_MANAGEMENT.DEACTIVATE_USER(?, ?)}", actorId, userId);
     }

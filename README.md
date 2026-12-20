@@ -8,7 +8,7 @@ SmartDesk is an internal IT incident management application with a React web int
 | --- | --- |
 | Employee | Create and track tickets, comment, and accept or reject resolutions |
 | Technician | Work on assigned tickets, comment, submit resolutions, and request AI recommendations |
-| Administrator | Classify and assign tickets, manage accounts and categories |
+| Administrator | Classify and assign tickets, manage accounts and categories, and logically delete eligible accounts |
 | All roles | Sign in, change temporary passwords, and view in-app notifications |
 
 AI recommendations are optional and advisory. Only the assigned technician can request one. Official ticket decisions remain subject to the normal workflow.
@@ -34,8 +34,14 @@ Install Git, Java 25, Node.js 24 with npm, and Docker Desktop with Linux contain
 ### 1. Clone
 
 ```powershell
-git clone https://github.com/brahimnaji-ai/smartdesk-backend.git
-cd smartdesk-backend
+git clone https://github.com/brahimnaji-ai/ticketops.git
+cd ticketops
+```
+
+If you already have a local checkout, update its remote URL instead of cloning again.
+
+```powershell
+git remote set-url origin https://github.com/brahimnaji-ai/ticketops.git
 ```
 
 ### 2. Configure

@@ -76,7 +76,7 @@ async function ensureCsrf() {
 }
 export const api = {
   get: <T>(path: string, ignoreExpiry = false) => request<T>(path, {}, ignoreExpiry),
-  async write<T = void>(method: 'POST' | 'PUT' | 'PATCH', path: string, body?: unknown, ignoreExpiry = false): Promise<T> {
+  async write<T = void>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, ignoreExpiry = false): Promise<T> {
     await ensureCsrf();
     const token = csrf!;
     return request<T>(path, { method, headers: { [token.headerName]: token.token,

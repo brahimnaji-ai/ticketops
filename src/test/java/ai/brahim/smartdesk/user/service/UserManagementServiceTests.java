@@ -40,6 +40,26 @@ class UserManagementServiceTests {
     }
 
     @Test
+    void deletesAccountAndSchedulesSessionRevocation() {
+        service.delete(1L, 9L);
+        verify(jdbcUsers).deleteUser(1L, 9L);
+        verify(sessions).invalidateSessionsForUserAfterCommit(9L);
+    }
+
+    @Test
+    void blocksSelfDeletion() {
+        assertThrows(AdminOperationException.class, () -> service.delete(1L, 1L));
+        verifyNoInteractions(jdbcUsers, sessions);
+    }
+
+    @Test
+    void failedDeletionKeepsSessions() {
+        doThrow(new IllegalStateException()).when(jdbcUsers).deleteUser(1L, 9L);
+        assertThrows(IllegalStateException.class, () -> service.delete(1L, 9L));
+        verifyNoInteractions(sessions);
+    }
+
+    @Test
     void rejectsInvalidRoleSpecializationPairsBeforeCallingOracle() {
         assertThrows(AdminOperationException.class, () -> service.create(1L, "x@example.test", "TECHNICIAN", null));
         assertThrows(AdminOperationException.class, () -> service.create(1L, "x@example.test", "EMPLOYEE", 4L));

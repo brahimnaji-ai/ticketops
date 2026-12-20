@@ -83,6 +83,16 @@ public class UserManagementService {
     }
 
     @Transactional
+    public void delete(Long actorId, Long userId) {
+        if (actorId.equals(userId)) {
+            throw new AdminOperationException("SELF_DELETE", "You cannot delete your own account", HttpStatus.CONFLICT);
+        }
+        jdbcUserManagementRepository.deleteUser(actorId, userId);
+        entityManager.clear();
+        sessionRevocationService.invalidateSessionsForUserAfterCommit(userId);
+    }
+
+    @Transactional
     public void deactivate(Long actorId, Long userId) {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new AdminOperationException("USER_NOT_FOUND", "User not found", HttpStatus.NOT_FOUND));
